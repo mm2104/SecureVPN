@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureVPN Admin Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+        
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+        
+        .status-card {
+            background: white;
+            border-radius: 8px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-running { background: #27ae60; }
+        .status-stopped { background: #e74c3c; }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .card h3 {
+            margin-bottom: 1rem;
+            color: #2c3e50;
+        }
+        
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .btn:hover {
+            background: #2980b9;
+        }
+        
+        .btn-danger {
+            background: #e74c3c;
+        }
+        
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+        
+        .btn-success {
+            background: #27ae60;
+        }
+        
+        .btn-success:hover {
+            background: #219a52;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        
+        .clients-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        
+        .clients-table th,
+        .clients-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .clients-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: 8px;
+            max-width: 500px;
+            position: relative;
+        }
+        
+        .close {
+            position: absolute;
+            right: 1rem;
+            top: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        
+        .qr-code {
+            text-align: center;
+            margin: 1rem 0;
+        }
+        
+        .config-text {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        
+        .logout {
+            float: right;
+            background: #e74c3c;
+        }
+        
+        .logout:hover {
+            background: #c0392b;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>SecureVPN Admin Dashboard</h1>
+        <button class="btn logout" onclick="logout()">Logout</button>
+    </div>
+    
+    <div class="container">
+        <!-- Server Status -->
+        <div class="status-card">
+            <h2>Server Status</h2>
+            <p id="server-status">
+                <span class="status-indicator status-stopped"></span>
+                Loading...
+            </p>
+            <div style="margin-top: 1rem;">
+                <button class="btn btn-success" onclick="startServer()">Start Server</button>
+                <button class="btn btn-danger" onclick="stopServer()">Stop Server</button>
+                <button class="btn" onclick="refreshStatus()">Refresh</button>
+            </div>
+        </div>
+        
+        <div class="grid">
+            <!-- Add Client -->
+            <div class="card">
+                <h3>Add New Client</h3>
+                <form id="add-client-form">
+                    <div class="form-group">
+                        <label for="client-name">Client Name:</label>
+                        <input type="text" id="client-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="client-email">Email (optional):</label>
+                        <input type="email" id="client-email">
+                    </div>
+                    <button type="submit" class="btn btn-success">Add Client</button>
+                </form>
+            </div>
+            
+            <!-- Server Info -->
+            <div class="card">
+                <h3>Server Information</h3>
+                <p><strong>Interface:</strong> wg0</p>
+                <p><strong>Port:</strong> 51820</p>
+                <p><strong>Network:</strong> 10.8.0.0/24</p>
+                <p><strong>DNS:</strong> 1.1.1.1, 1.0.0.1</p>
+                <p id="clients-connected"><strong>Connected Clients:</strong> 0</p>
+            </div>
+        </div>
+        
+        <!-- Clients List -->
+        <div class="card">
+            <h3>VPN Clients</h3>
+            <table class="clients-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>IP Address</th>
+                        <th>Created</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="clients-list">
+                    <tr>
+                        <td colspan="6" style="text-align: center;">Loading clients...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Client Config Modal -->
+    <div id="config-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3>Client Configuration</h3>
+            <div class="qr-code">
+                <img id="qr-code-img" src="" alt="QR Code" style="max-width: 200px;">
+            </div>
+            <div class="config-text" id="config-text"></div>
+            <button class="btn" onclick="copyConfig()">Copy Configuration</button>
+            <button class="btn" onclick="downloadConfig()">Download Config</button>
+        </div>
+    </div>
+    
+    <script>
+        let currentConfig = '';
+        let currentClientName = '';
+        
+        // Load initial data
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshStatus();
+            loadClients();
+        });
+        
+        // Server control functions
+        async function startServer() {
+            try {
+                const response = await fetch('/api/server/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showNotification('Server started successfully', 'success');
+                    refreshStatus();
+                } else {
+                    showNotification('Failed to start server', 'error');
+                }
+            } catch (error) {
+                showNotification('Error starting server', 'error');
+            }
+        }
+        
+        async function stopServer() {
+            try {
+                const response = await fetch('/api/server/stop', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showNotification('Server stopped successfully', 'success');
+                    refreshStatus();
+                } else {
+                    showNotification('Failed to stop server', 'error');
+                }
+            } catch (error) {
+                showNotification('Error stopping server', 'error');
+            }
+        }
+        
+        async function refreshStatus() {
+            try {
+                const response = await fetch('/api/server/status');
+                const status = await response.json();
+                
+                const statusElement = document.getElementById('server-status');
+                const indicator = statusElement.querySelector('.status-indicator');
+                
+                if (status.status === 'running') {
+                    indicator.className = 'status-indicator status-running';
+                    statusElement.innerHTML = '<span class="status-indicator status-running"></span>Server Running';
+                    document.getElementById('clients-connected').innerHTML = 
+                        `<strong>Connected Clients:</strong> ${status.clients_connected || 0}`;
+                } else {
+                    indicator.className = 'status-indicator status-stopped';
+                    statusElement.innerHTML = '<span class="status-indicator status-stopped"></span>Server Stopped';
+                    document.getElementById('clients-connected').innerHTML = 
+                        '<strong>Connected Clients:</strong> 0';
+                }
+            } catch (error) {
+                console.error('Error refreshing status:', error);
+            }
+        }
+        
+        // Client management
+        document.getElementById('add-client-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('client-name').value;
+            const email = document.getElementById('client-email').value;
+            
+            try {
+                const response = await fetch('/api/clients', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name, email})
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    showNotification(`Client ${name} added successfully`, 'success');
+                    document.getElementById('add-client-form').reset();
+                    loadClients();
+                    
+                    // Show config modal
+                    showClientConfig(name, result.config, result.qr_code);
+                } else {
+                    const error = await response.json();
+                    showNotification(error.error || 'Failed to add client', 'error');
+                }
+            } catch (error) {
+                showNotification('Error adding client', 'error');
+            }
+        });
+        
+        async function loadClients() {
+            try {
+                const response = await fetch('/api/clients');
+                const data = await response.json();
+                
+                const tbody = document.getElementById('clients-list');
+                tbody.innerHTML = '';
+                
+                if (data.clients.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No clients found</td></tr>';
+                    return;
+                }
+                
+                data.clients.forEach(client => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${client.name}</td>
+                        <td>${client.email || '-'}</td>
+                        <td>${client.ip_address}</td>
+                        <td>${new Date(client.created_at).toLocaleDateString()}</td>
+                        <td>${client.enabled ? 'Active' : 'Disabled'}</td>
+                        <td>
+                            <button class="btn" onclick="showConfig('${client.name}')">Config</button>
+                            <button class="btn btn-danger" onclick="removeClient('${client.name}')">Remove</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error loading clients:', error);
+            }
+        }
+        
+        async function showConfig(clientName) {
+            try {
+                const response = await fetch(`/api/clients/${clientName}/config`);
+                const data = await response.json();
+                
+                showClientConfig(clientName, data.config, data.qr_code);
+            } catch (error) {
+                showNotification('Error loading client config', 'error');
+            }
+        }
+        
+        function showClientConfig(clientName, config, qrCode) {
+            currentConfig = config;
+            currentClientName = clientName;
+            
+            document.getElementById('config-text').textContent = config;
+            
+            if (qrCode) {
+                document.getElementById('qr-code-img').src = `data:image/png;base64,${qrCode}`;
+            }
+            
+            document.getElementById('config-modal').style.display = 'block';
+        }
+        
+        async function removeClient(clientName) {
+            if (!confirm(`Are you sure you want to remove client "${clientName}"?`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/clients/${clientName}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    showNotification(`Client ${clientName} removed successfully`, 'success');
+                    loadClients();
+                } else {
+                    showNotification('Failed to remove client', 'error');
+                }
+            } catch (error) {
+                showNotification('Error removing client', 'error');
+            }
+        }
+        
+        // Modal functions
+        function closeModal() {
+            document.getElementById('config-modal').style.display = 'none';
+        }
+        
+        function copyConfig() {
+            navigator.clipboard.writeText(currentConfig).then(() => {
+                showNotification('Configuration copied to clipboard', 'success');
+            }).catch(() => {
+                showNotification('Failed to copy configuration', 'error');
+            });
+        }
+        
+        function downloadConfig() {
+            const blob = new Blob([currentConfig], {type: 'text/plain'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${currentClientName}.conf`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        // Utility functions
+        function showNotification(message, type) {
+            // Simple notification - in production, use a proper notification library
+            alert(message);
+        }
+        
+        async function logout() {
+            try {
+                await fetch('/logout', {method: 'POST'});
+                window.location.href = '/login';
+            } catch (error) {
+                window.location.href = '/login';
+            }
+        }
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('config-modal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+        
+        // Auto-refresh status every 30 seconds
+        setInterval(refreshStatus, 30000);
+    </script>
+</body>
+</html>

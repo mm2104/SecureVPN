@@ -1,0 +1,169 @@
+# SecureVPN Security Configuration
+# This file defines security policies and settings for the VPN server
+
+# Encryption Settings
+encryption:
+  # WireGuard uses ChaCha20-Poly1305 by default
+  cipher: "ChaCha20-Poly1305"
+  key_size: 256
+  # Perfect Forward Secrecy - rotate keys regularly
+  key_rotation_hours: 24
+  # Use strong random number generation
+  secure_random: true
+
+# Authentication
+authentication:
+  # Public key authentication (WireGuard default)
+  method: "public_key"
+  # Pre-shared key for additional security
+  use_preshared_key: true
+  # Key derivation function
+  kdf: "HKDF-SHA256"
+
+# Network Security
+network:
+  # Allowed IP ranges for VPN clients
+  client_network: "10.8.0.0/24"
+  # DNS servers (secure, no-log providers)
+  dns_servers:
+    - "1.1.1.1"      # Cloudflare
+    - "1.0.0.1"      # Cloudflare
+    - "8.8.8.8"      # Google (backup)
+    - "8.8.4.4"      # Google (backup)
+  
+  # Block malicious domains
+  dns_filtering:
+    enabled: true
+    blocklists:
+      - "malware"
+      - "phishing"
+      - "ads"  # optional
+  
+  # IPv6 settings
+  ipv6:
+    enabled: false  # Disable to prevent leaks
+    block_ipv6: true
+
+# Firewall Rules
+firewall:
+  # Default policy: deny all, allow specific
+  default_policy: "deny"
+  
+  # Allowed outbound traffic
+  allow_outbound:
+    - "tcp/80"    # HTTP
+    - "tcp/443"   # HTTPS
+    - "tcp/53"    # DNS
+    - "udp/53"    # DNS
+    - "tcp/22"    # SSH (for admin)
+  
+  # Block known bad ports
+  block_ports:
+    - "tcp/23"    # Telnet
+    - "tcp/135"   # RPC
+    - "tcp/139"   # NetBIOS
+    - "tcp/445"   # SMB
+    - "udp/137"   # NetBIOS
+    - "udp/138"   # NetBIOS
+
+# Logging Policy (No-Logs)
+logging:
+  # What NOT to log (privacy protection)
+  no_log:
+    - "client_ip_addresses"
+    - "connection_timestamps"
+    - "bandwidth_usage"
+    - "websites_visited"
+    - "dns_queries"
+    - "user_activity"
+  
+  # What TO log (security/debugging only)
+  security_logs:
+    - "authentication_failures"
+    - "server_errors"
+    - "configuration_changes"
+    - "admin_access"
+  
+  # Log retention
+  retention_days: 7
+  log_level: "INFO"
+
+# Rate Limiting
+rate_limiting:
+  # Connection attempts per IP
+  max_connections_per_ip: 5
+  # Time window for rate limiting
+  time_window_minutes: 15
+  # Ban duration for violators
+  ban_duration_minutes: 60
+
+# DDoS Protection
+ddos_protection:
+  enabled: true
+  # Maximum packets per second per client
+  max_pps: 1000
+  # Maximum bandwidth per client (Mbps)
+  max_bandwidth_mbps: 100
+  # Automatic blocking threshold
+  auto_block_threshold: 10000
+
+# Kill Switch Configuration
+kill_switch:
+  # Server-side kill switch
+  server_enabled: true
+  # Block all traffic if VPN tunnel fails
+  block_on_failure: true
+  # Whitelist for emergency access
+  emergency_whitelist:
+    - "192.168.1.0/24"  # Local network
+    - "10.0.0.0/8"      # Private networks
+
+# Multi-Hop Configuration (Optional)
+multi_hop:
+  enabled: false
+  # Chain of VPN servers
+  hop_servers: []
+  # Maximum hops allowed
+  max_hops: 3
+
+# Certificate and Key Management
+key_management:
+  # Automatic key rotation
+  auto_rotate: true
+  # Key backup encryption
+  backup_encryption: true
+  # Key storage security
+  secure_storage: true
+  # Hardware security module (if available)
+  hsm_enabled: false
+
+# Monitoring and Alerting
+monitoring:
+  # Health check interval
+  health_check_interval: 30
+  # Alert thresholds
+  alerts:
+    cpu_threshold: 80
+    memory_threshold: 85
+    disk_threshold: 90
+    connection_threshold: 1000
+  
+  # Notification methods
+  notifications:
+    email: false
+    webhook: false
+    syslog: true
+
+# Compliance and Auditing
+compliance:
+  # Security standards compliance
+  standards:
+    - "NIST"
+    - "ISO27001"
+  
+  # Audit logging
+  audit_enabled: true
+  audit_retention_days: 90
+  
+  # Regular security assessments
+  security_assessment_interval_days: 30
